@@ -30,3 +30,4 @@ export class Router {
     return pathMatched ? { methodNotAllowed: true } : null;
   }
 }
+

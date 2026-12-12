@@ -33,8 +33,10 @@ export async function currentPlan(db,employee,worker,now){
 /** Calcula solo vigencias conocidas y conserva el plan congelado en cada marcación. */
 export async function punctuality(db,{desde,hasta,workerId=null,q='',includeDetails=true,now=peruNow()}){
  const query=attendanceCTE({desde,hasta,workerId,q,now});await guardAttendance(db,query);
- const v=await db.prepare(query.sql+`SELECT COUNT(*) evaluados,COALESCE(SUM(puntual),0) puntuales,COALESCE(SUM(falta),0) faltas,COALESCE(SUM(falta AND entrada IS NULL),0) sin_marca FROM evaluated WHERE evaluado`).bind(...query.args).first();
+ const v=await db.prepare(query.sql+`SELECT COUNT(*) evaluados,COALESCE(SUM(puntual::integer),0) puntuales,COALESCE(SUM(falta::integer),0) faltas,COALESCE(SUM((falta AND entrada IS NULL)::integer),0) sin_marca FROM evaluated WHERE evaluado`).bind(...query.args).first();
  let detalle=[];
  if(includeDetails){const rows=await db.prepare(query.sql+'SELECT * FROM evaluated ORDER BY fecha,trabajador_id,tramo LIMIT 50001').bind(...query.args).all();if(rows.results.length>50000)throw new HttpError(413,'Demasiados tramos. Filtra un trabajador o un intervalo de fechas menor.');detalle=rows.results.map(s=>({...s,...classifySlot(s,s.fecha,now.fechaHora)}));}
  return {resumen:{...v,porcentaje:v.evaluados?Math.round(v.puntuales/v.evaluados*1000)/10:null},detalle};
 }
+
+

@@ -10,7 +10,7 @@ export const ACCOUNT_TYPES = {
 export async function validateAccountSession(env, user) {
   const a = ACCOUNT_TYPES[user.rol];
   if (!a) throw new HttpError(401, 'Sesión no válida.');
-  const row = await env.DB.prepare(`SELECT E.ID_Empleado AS empleado_id, E.Nombre_Completo AS nombre,
+  const row = await env.PG.prepare(`SELECT E.ID_Empleado AS empleado_id, E.Nombre_Completo AS nombre,
       E.Estado AS estado, I.Correo_Corporativo AS correo, I.Requiere_Clave AS reset, COALESCE(C.Rol, ?) AS rol, COALESCE(C.Version_Sesion,0) AS version
       FROM ${a.table} A JOIN Empleados E ON E.ID_Empleado=A.ID_Empleado
       LEFT JOIN Cuentas_Usuario C ON C.ID_Empleado=E.ID_Empleado LEFT JOIN Identidad_Usuario I ON I.ID_Empleado=E.ID_Empleado WHERE A.${a.id}=?`)
@@ -20,3 +20,4 @@ export async function validateAccountSession(env, user) {
   }
   return { ...user, empleado_id: row.empleado_id, nombre: row.nombre, correo:row.correo };
 }
+

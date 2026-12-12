@@ -12,8 +12,9 @@ export async function limit(db, scope, identifier, max, seconds) {
  return ()=>db.prepare('UPDATE Limites_Seguridad SET Usados=max(0,Usados-1) WHERE Clave=? AND Ventana=?').bind(key,window).run();
 }
 export async function cleanupSecurity(env){
- await env.DB.batch([
- env.DB.prepare('DELETE FROM Sesiones_Seguras WHERE Expira<=?').bind(Math.floor(Date.now()/1000)),
- env.DB.prepare('DELETE FROM Limites_Seguridad WHERE Ventana<?').bind(Math.floor(Date.now()/1000)-86400)
+ await env.PG.batch([
+ env.PG.prepare('DELETE FROM Sesiones_Seguras WHERE Expira<=?').bind(Math.floor(Date.now()/1000)),
+ env.PG.prepare('DELETE FROM Limites_Seguridad WHERE Ventana<?').bind(Math.floor(Date.now()/1000)-86400)
  ]);
 }
+

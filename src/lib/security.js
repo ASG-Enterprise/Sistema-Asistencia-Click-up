@@ -39,3 +39,4 @@ export async function verifyPin(pin, stored) {
   }
   return false; // Nunca aceptar texto plano ni credenciales deshabilitadas.
 }
+

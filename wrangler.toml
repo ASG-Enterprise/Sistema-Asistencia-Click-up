@@ -12,12 +12,6 @@ html_handling = "auto-trailing-slash"
 [vars]
 TIMEZONE = "America/Lima"
 
-[[d1_databases]]
-binding = "DB"
-database_name = "bd-erp"
-database_id = "93f76f14-8feb-4cd3-b820-175f6b9b5671"
-migrations_dir = "database/migrations"
-
 [[hyperdrive]]
 binding = "HYPERDRIVE"
 id = "c98098e530b04ea18109a0c50b7a002f"

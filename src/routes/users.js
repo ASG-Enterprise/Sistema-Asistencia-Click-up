@@ -16,7 +16,8 @@ export async function list({ env, url }) {
                 WHERE E.Estado = 'Activo' AND COALESCE(C.Rol,'trabajador')='trabajador' ${q ? 'AND (E.Nombre_Completo LIKE ? OR T.Codigo_Trabajador LIKE ?)' : ''} ${area==='sin-area'?'AND EA.ID_Area IS NULL':area?'AND EA.ID_Area = ?':''}
                 `;
   const from=fields.slice(fields.indexOf('FROM Trabajadores')),args=[...(q?[`%${q}%`,`%${q}%`]:[]),...(area && area!=='sin-area'?[Number(area)]:[])],pg=pagination(url.searchParams);
-  const {n}=await env.DB.prepare('SELECT COUNT(*) n '+from).bind(...args).first(),meta=pageInfo(n,pg);
-  const {results}=await env.DB.prepare(fields+' ORDER BY E.Nombre_Completo,T.ID_Trabajador LIMIT ? OFFSET ?').bind(...args,pg.limit,meta.offset).all();
+  const {n}=await env.PG.prepare('SELECT COUNT(*) n '+from).bind(...args).first(),meta=pageInfo(n,pg);
+  const {results}=await env.PG.prepare(fields+' ORDER BY E.Nombre_Completo,T.ID_Trabajador LIMIT ? OFFSET ?').bind(...args,pg.limit,meta.offset).all();
   return json({users:results,...meta});
 }
+

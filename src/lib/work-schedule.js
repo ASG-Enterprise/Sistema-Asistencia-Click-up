@@ -29,3 +29,4 @@ export function scheduleStatement(db,id,value,updated){
  return db.prepare(`INSERT INTO Horarios_Laborales(ID_Empleado,Horario_JSON,Actualizado_En) VALUES(?,?,?)
  ON CONFLICT(ID_Empleado) DO UPDATE SET Horario_JSON=excluded.Horario_JSON,Actualizado_En=excluded.Actualizado_En`).bind(id,JSON.stringify(value),updated);
 }
+

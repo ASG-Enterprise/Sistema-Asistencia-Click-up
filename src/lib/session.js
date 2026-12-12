@@ -22,7 +22,7 @@ export async function signSession(env, user, ttl = SESSION_TTL) {
   const exp=Math.floor(Date.now()/1000)+ttl,sid=crypto.randomUUID();
   const payload=b64u(enc.encode(JSON.stringify({...user,sid,exp})));
   const token=`${payload}.${b64u(await hmac(env,payload))}`;
-  await env.DB.prepare('INSERT INTO Sesiones_Seguras(ID,ID_Empleado,Expira) VALUES(?,?,?)').bind(sid,user.empleado_id,exp).run();
+  await env.PG.prepare('INSERT INTO Sesiones_Seguras(ID,ID_Empleado,Expira) VALUES(?,?,?)').bind(sid,user.empleado_id,exp).run();
   return token;
 }
 
@@ -39,7 +39,7 @@ export async function readSession(request, env) {
     if (!timingSafeEqual(expected, unb64u(sig))) return null;
     const data = JSON.parse(new TextDecoder().decode(unb64u(payload)));
     if(!data.sid||data.exp<=Date.now()/1000)return null;
-    const session=await env.DB.prepare('SELECT ID_Empleado AS empleado_id FROM Sesiones_Seguras WHERE ID=? AND Expira>?').bind(data.sid,Math.floor(Date.now()/1000)).first();
+    const session=await env.PG.prepare('SELECT ID_Empleado AS empleado_id FROM Sesiones_Seguras WHERE ID=? AND Expira>?').bind(data.sid,Math.floor(Date.now()/1000)).first();
     return session?.empleado_id===data.empleado_id?data:null;
   } catch (err) {
     if (err instanceof HttpError) throw err;
@@ -53,3 +53,4 @@ export function sessionCookie(token, url, maxAge = SESSION_TTL) {
 }
 
 export const clearCookie = (url) => sessionCookie('', url, 0);
+

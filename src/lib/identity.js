@@ -28,5 +28,6 @@ export async function preview({env,request}){
  if(!['admin','trabajador'].includes(b.rol))throw new HttpError(400,'Rol no válido.');
  const f=identityFields(b),id=b.id===undefined?0:Number(b.id);
  if(!Number.isSafeInteger(id)||id<0)throw new HttpError(400,'Identificador no válido.');
- return (await import('./http.js')).json({correo_corporativo:await corporateEmail(env.DB,f.names,b.rol,id)});
+ return (await import('./http.js')).json({correo_corporativo:await corporateEmail(env.PG,f.names,b.rol,id)});
 }
+

@@ -8,3 +8,4 @@ export function pagination(p,{size=20,max=100}={}){
  return {limit,page,offset};
 }
 export function pageInfo(total,{limit,page}){const pages=Math.max(1,Math.ceil(total/limit)),current=Math.min(page,pages);return {total,limit,page:current,pages,offset:(current-1)*limit,has_more:current<pages};}
+

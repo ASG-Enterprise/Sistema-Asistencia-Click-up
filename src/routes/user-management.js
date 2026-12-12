@@ -48,7 +48,7 @@ async function batch(db, stmts) {
   catch (err) {
     if (String(err).includes('USUARIO_ELIMINADO')) throw new HttpError(409, 'El usuario fue eliminado y no puede reactivarse desde el sistema.');
     if (String(err).includes('ULTIMO_ADMIN')) throw new HttpError(409, 'Debe quedar al menos un administrador activo.');
-    if (String(err).includes('UNIQUE constraint')) throw new HttpError(409, 'La cuenta ya existe. Actualiza la lista e inténtalo otra vez.');
+    if (/UNIQUE constraint|duplicate key/i.test(String(err))) throw new HttpError(409, 'La cuenta ya existe. Actualiza la lista e inténtalo otra vez.');
     throw err;
   }
 }
@@ -65,24 +65,24 @@ export async function list({ env, url }) {
   if (rol) { clauses.push('rol=?'); args.push(rol); }
   if (estado) { clauses.push('estado=?'); args.push(estado); }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
-  const total = await env.DB.prepare(`SELECT COUNT(*) AS n FROM (${ALL}) ${where}`).bind(...args).first();
+  const total = await env.PG.prepare(`SELECT COUNT(*) AS n FROM (${ALL}) ${where}`).bind(...args).first();
   const pages = Math.max(1,Math.ceil(total.n / limit)), current = Math.min(page,pages);
-  const { results } = await env.DB.prepare(`SELECT ${PUBLIC} FROM (${ALL}) ${where} ORDER BY nombre COLLATE NOCASE,id LIMIT ? OFFSET ?`)
+  const { results } = await env.PG.prepare(`SELECT ${PUBLIC} FROM (${ALL}) ${where} ORDER BY nombre COLLATE NOCASE,id LIMIT ? OFFSET ?`)
     .bind(...args,limit,(current-1)*limit).all();
-  const stats = await env.DB.prepare(`SELECT COUNT(*) AS activos,
-    COALESCE(SUM(rol='admin'),0) AS administradores, COALESCE(SUM(rol='trabajador'),0) AS trabajadores
+  const stats = await env.PG.prepare(`SELECT COUNT(*) AS activos,
+    COALESCE(COUNT(*) FILTER (WHERE rol='admin'),0) AS administradores, COALESCE(COUNT(*) FILTER (WHERE rol='trabajador'),0) AS trabajadores
     FROM (${ALL}) WHERE estado='Activo'`).first();
   return json({ users: results, total: total.n, page: current, pages, limit, has_more:current<pages, stats });
 }
 export async function detail({ env, params }) {
-  const { pin, ...user } = await getAccount(env.DB,idOf(params));
-  return json({ user: { ...user, horario: await readSchedule(env.DB,user.id), zona_horaria: 'America/Lima' } });
+  const { pin, ...user } = await getAccount(env.PG,idOf(params));
+  return json({ user: { ...user, horario: await readSchedule(env.PG,user.id), zona_horaria: 'America/Lima' } });
 }
 export async function create({ env, request }) {
   const body=await readJson(request);
   const horario=Object.hasOwn(body,'horario')?validateSchedule(body.horario):null;
-  const f = await fields(env.DB,body,0,{creating:true});
-  const areaId=await validateArea(env.DB,body.area_id);
+  const f = await fields(env.PG,body,0,{creating:true});
+  const areaId=await validateArea(env.PG,body.area_id);
   const a = ACCOUNT_TYPES[f.rol];
   const codigo = (f.rol === 'admin' ? 'AD' : 'EM') + crypto.randomUUID().replaceAll('-','').slice(0,12).toUpperCase();
   const pin = await hashPin(f.pin);
@@ -90,61 +90,61 @@ export async function create({ env, request }) {
     ? 'INSERT INTO Administrador(ID_Empleado,Codigo_Administrador,PIN_Acceso,ID_Rol) VALUES(last_insert_rowid(),?,?,2)'
     : "INSERT INTO Trabajadores(ID_Empleado,Codigo_Trabajador,PIN_Acceso,ID_Rol,Rol_Cargo) VALUES(last_insert_rowid(),?,?,1,'Trabajador')";
   const stmts=[
-    env.DB.prepare("INSERT INTO Empleados(Nombre_Completo,Correo,Telefono,Estado) VALUES(?,?,?,'Activo')").bind(f.nombre,f.correo,f.telefono),
-    env.DB.prepare(insertAccount).bind(codigo,pin),
-    env.DB.prepare(`INSERT INTO Cuentas_Usuario(ID_Empleado,Rol) SELECT ID_Empleado,? FROM ${a.table} WHERE ${a.code}=?`).bind(f.rol,codigo),
+    env.PG.prepare("INSERT INTO Empleados(Nombre_Completo,Correo,Telefono,Estado) VALUES(?,?,?,'Activo')").bind(f.nombre,f.correo,f.telefono),
+    env.PG.prepare(insertAccount).bind(codigo,pin),
+    env.PG.prepare(`INSERT INTO Cuentas_Usuario(ID_Empleado,Rol) SELECT ID_Empleado,? FROM ${a.table} WHERE ${a.code}=?`).bind(f.rol,codigo),
   ];
-  if(horario!==null)stmts.push(env.DB.prepare(`INSERT INTO Horarios_Laborales(ID_Empleado,Horario_JSON,Actualizado_En)
+  if(horario!==null)stmts.push(env.PG.prepare(`INSERT INTO Horarios_Laborales(ID_Empleado,Horario_JSON,Actualizado_En)
     SELECT ID_Empleado,?,? FROM ${a.table} WHERE ${a.code}=?`).bind(JSON.stringify(horario),nowLocal('America/Lima').fechaHora,codigo));
-  stmts.push(env.DB.prepare(`INSERT INTO Identidad_Usuario(ID_Empleado,Nombres,Apellido_Paterno,Apellido_Materno,Correo_Personal,Correo_Corporativo) SELECT ID_Empleado,?,?,?,?,? FROM ${a.table} WHERE ${a.code}=?`).bind(f.names,f.paternal,f.maternal,f.personal,f.corporate,codigo));
-  if(areaId!==undefined)stmts.push(env.DB.prepare(`INSERT INTO Empleados_Area(ID_Empleado,ID_Area) SELECT ID_Empleado,? FROM ${a.table} WHERE ${a.code}=?`).bind(areaId,codigo));
-  if(f.cargo!==undefined&&f.cargo!==null)stmts.push(env.DB.prepare(`INSERT INTO Empleados_Cargo(ID_Empleado,Cargo) SELECT ID_Empleado,? FROM ${a.table} WHERE ${a.code}=?`).bind(f.cargo,codigo));
-  const r=await batch(env.DB,stmts);
+  stmts.push(env.PG.prepare(`INSERT INTO Identidad_Usuario(ID_Empleado,Nombres,Apellido_Paterno,Apellido_Materno,Correo_Personal,Correo_Corporativo) SELECT ID_Empleado,?,?,?,?,? FROM ${a.table} WHERE ${a.code}=?`).bind(f.names,f.paternal,f.maternal,f.personal,f.corporate,codigo));
+  if(areaId!==undefined)stmts.push(env.PG.prepare(`INSERT INTO Empleados_Area(ID_Empleado,ID_Area) SELECT ID_Empleado,? FROM ${a.table} WHERE ${a.code}=?`).bind(areaId,codigo));
+  if(f.cargo!==undefined&&f.cargo!==null)stmts.push(env.PG.prepare(`INSERT INTO Empleados_Cargo(ID_Empleado,Cargo) SELECT ID_Empleado,? FROM ${a.table} WHERE ${a.code}=?`).bind(f.cargo,codigo));
+  const r=await batch(env.PG,stmts);
   return json({ user: { horario, zona_horaria:'America/Lima', id:r[0].meta.last_row_id, area_id:areaId??null, correo_corporativo:f.corporate,nombres:f.names,apellido_paterno:f.paternal,apellido_materno:f.maternal,correo_personal:f.personal, nombre:f.nombre, correo:f.correo, telefono:f.telefono, rol:f.rol, estado:'Activo', codigo } },201);
 }
 export async function update({ env, params, request, user }) {
-  const id=idOf(params), current=await getAccount(env.DB,id);
+  const id=idOf(params), current=await getAccount(env.PG,id);
   const body=await readJson(request);
   const horario=Object.hasOwn(body,'horario')?validateSchedule(body.horario):undefined;
-  const f=await fields(env.DB,body,id);
-  const areaId=await validateArea(env.DB,body.area_id);
+  const f=await fields(env.PG,body,id);
+  const areaId=await validateArea(env.PG,body.area_id);
   if (id===user.empleado_id && f.rol!==current.rol) throw new HttpError(409,'No puedes cambiar tu propio rol.');
   const pin=f.pin ? await hashPin(f.pin) : current.pin;
   const invalidate=Boolean(f.pin) || f.rol!==current.rol || f.corporate!==current.correo_corporativo;
   const stmts=[
-    env.DB.prepare('UPDATE Empleados SET Nombre_Completo=?,Correo=?,Telefono=? WHERE ID_Empleado=?').bind(f.nombre,f.correo,f.telefono,id),
-    env.DB.prepare('INSERT OR IGNORE INTO Cuentas_Usuario(ID_Empleado,Rol) VALUES(?,?)').bind(id,current.rol),
-    env.DB.prepare('UPDATE Cuentas_Usuario SET Rol=?,Version_Sesion=Version_Sesion+? WHERE ID_Empleado=?').bind(f.rol,invalidate?1:0,id),
+    env.PG.prepare('UPDATE Empleados SET Nombre_Completo=?,Correo=?,Telefono=? WHERE ID_Empleado=?').bind(f.nombre,f.correo,f.telefono,id),
+    env.PG.prepare('INSERT OR IGNORE INTO Cuentas_Usuario(ID_Empleado,Rol) VALUES(?,?)').bind(id,current.rol),
+    env.PG.prepare('UPDATE Cuentas_Usuario SET Rol=?,Version_Sesion=Version_Sesion+? WHERE ID_Empleado=?').bind(f.rol,invalidate?1:0,id),
   ];
   if (f.rol==='admin') {
-    stmts.push(env.DB.prepare(`INSERT INTO Administrador(ID_Empleado,Codigo_Administrador,PIN_Acceso,ID_Rol)
+    stmts.push(env.PG.prepare(`INSERT INTO Administrador(ID_Empleado,Codigo_Administrador,PIN_Acceso,ID_Rol)
       SELECT ?,?,?,2 WHERE NOT EXISTS(SELECT 1 FROM Administrador WHERE ID_Empleado=?)`).bind(id,current.codigo,pin,id));
   } else {
-    stmts.push(env.DB.prepare(`INSERT INTO Trabajadores(ID_Empleado,Codigo_Trabajador,PIN_Acceso,ID_Rol,Rol_Cargo)
+    stmts.push(env.PG.prepare(`INSERT INTO Trabajadores(ID_Empleado,Codigo_Trabajador,PIN_Acceso,ID_Rol,Rol_Cargo)
       SELECT ?,?,?,1,'Trabajador' WHERE NOT EXISTS(SELECT 1 FROM Trabajadores WHERE ID_Empleado=?)`).bind(id,current.codigo,pin,id));
   }
   // Mantiene el código de acceso al cambiar de rol. Las filas históricas no se eliminan.
   for (const a of Object.values(ACCOUNT_TYPES)) {
-    stmts.push(env.DB.prepare(`UPDATE ${a.table} SET ${a.code}=?,PIN_Acceso=? WHERE ID_Empleado=?`).bind(current.codigo,pin,id));
+    stmts.push(env.PG.prepare(`UPDATE ${a.table} SET ${a.code}=?,PIN_Acceso=? WHERE ID_Empleado=?`).bind(current.codigo,pin,id));
   }
-  if(horario!==undefined)stmts.push(scheduleStatement(env.DB,id,horario,nowLocal('America/Lima').fechaHora));
-  stmts.push(env.DB.prepare(`UPDATE Identidad_Usuario SET Nombres=?,Apellido_Paterno=?,Apellido_Materno=?,Correo_Personal=?,Correo_Corporativo=?,Revisar_Nombre=0,Requiere_Clave=CASE WHEN ? THEN 0 ELSE Requiere_Clave END WHERE ID_Empleado=?`).bind(f.names,f.paternal,f.maternal,f.personal,f.corporate,f.pin?1:0,id));
-  if(f.cargo!==undefined)stmts.push(env.DB.prepare('INSERT INTO Empleados_Cargo(ID_Empleado,Cargo) VALUES(?,?) ON CONFLICT(ID_Empleado) DO UPDATE SET Cargo=excluded.Cargo').bind(id,f.cargo??''));
-  if(areaId!==undefined)stmts.push(env.DB.prepare('INSERT INTO Empleados_Area(ID_Empleado,ID_Area) VALUES(?,?) ON CONFLICT(ID_Empleado) DO UPDATE SET ID_Area=excluded.ID_Area').bind(id,areaId));
-  await batch(env.DB,stmts);
-  const { pin:secret,...safe }=await getAccount(env.DB,id);
-  return json({ user:{...safe,horario:await readSchedule(env.DB,id),zona_horaria:'America/Lima'}, reauthenticate:id===user.empleado_id && invalidate });
+  if(horario!==undefined)stmts.push(scheduleStatement(env.PG,id,horario,nowLocal('America/Lima').fechaHora));
+  stmts.push(env.PG.prepare(`UPDATE Identidad_Usuario SET Nombres=?,Apellido_Paterno=?,Apellido_Materno=?,Correo_Personal=?,Correo_Corporativo=?,Revisar_Nombre=0,Requiere_Clave=CASE WHEN ? THEN 0 ELSE Requiere_Clave END WHERE ID_Empleado=?`).bind(f.names,f.paternal,f.maternal,f.personal,f.corporate,f.pin?1:0,id));
+  if(f.cargo!==undefined)stmts.push(env.PG.prepare('INSERT INTO Empleados_Cargo(ID_Empleado,Cargo) VALUES(?,?) ON CONFLICT(ID_Empleado) DO UPDATE SET Cargo=excluded.Cargo').bind(id,f.cargo??''));
+  if(areaId!==undefined)stmts.push(env.PG.prepare('INSERT INTO Empleados_Area(ID_Empleado,ID_Area) VALUES(?,?) ON CONFLICT(ID_Empleado) DO UPDATE SET ID_Area=excluded.ID_Area').bind(id,areaId));
+  await batch(env.PG,stmts);
+  const { pin:secret,...safe }=await getAccount(env.PG,id);
+  return json({ user:{...safe,horario:await readSchedule(env.PG,id),zona_horaria:'America/Lima'}, reauthenticate:id===user.empleado_id && invalidate });
 }
 export async function setStatus({ env,params,request,user }) {
-  const id=idOf(params),current=await getAccount(env.DB,id);
+  const id=idOf(params),current=await getAccount(env.PG,id);
   const {estado}=await readJson(request);
   if (!['Activo','Inactivo'].includes(estado)) throw new HttpError(400,'Estado no válido.');
   if (id===user.empleado_id && estado==='Inactivo') throw new HttpError(409,'No puedes desactivar tu propia cuenta.');
   if (current.estado===estado) return json({ok:true});
-  await batch(env.DB,[
-    env.DB.prepare('UPDATE Empleados SET Estado=? WHERE ID_Empleado=?').bind(estado,id),
-    env.DB.prepare('INSERT OR IGNORE INTO Cuentas_Usuario(ID_Empleado,Rol) VALUES(?,?)').bind(id,current.rol),
-    env.DB.prepare('UPDATE Cuentas_Usuario SET Version_Sesion=Version_Sesion+1 WHERE ID_Empleado=?').bind(id),
+  await batch(env.PG,[
+    env.PG.prepare('UPDATE Empleados SET Estado=? WHERE ID_Empleado=?').bind(estado,id),
+    env.PG.prepare('INSERT OR IGNORE INTO Cuentas_Usuario(ID_Empleado,Rol) VALUES(?,?)').bind(id,current.rol),
+    env.PG.prepare('UPDATE Cuentas_Usuario SET Version_Sesion=Version_Sesion+1 WHERE ID_Empleado=?').bind(id),
   ]);
   return json({ok:true});
 }
@@ -152,12 +152,14 @@ export async function setStatus({ env,params,request,user }) {
 // Retira la cuenta de administración sin borrar sus registros históricos.
 export async function remove({env,params,user}) {
  const id=idOf(params);if(id===user.empleado_id)throw new HttpError(409,'No puedes eliminar tu propia cuenta.');
- const current=await getAccount(env.DB,id);
- await batch(env.DB,[
-  env.DB.prepare("UPDATE Empleados SET Estado='Inactivo' WHERE ID_Empleado=?").bind(id),
-  env.DB.prepare('INSERT OR IGNORE INTO Cuentas_Usuario(ID_Empleado,Rol) VALUES(?,?)').bind(id,current.rol),
-  env.DB.prepare('UPDATE Cuentas_Usuario SET Version_Sesion=Version_Sesion+1 WHERE ID_Empleado=?').bind(id),
-  env.DB.prepare('INSERT INTO Usuarios_Eliminados(ID_Empleado,Eliminado_UTC,Eliminado_Por) VALUES(?,?,?)').bind(id,new Date().toISOString(),user.empleado_id),
+ const current=await getAccount(env.PG,id);
+ await batch(env.PG,[
+  env.PG.prepare("UPDATE Empleados SET Estado='Inactivo' WHERE ID_Empleado=?").bind(id),
+  env.PG.prepare('INSERT OR IGNORE INTO Cuentas_Usuario(ID_Empleado,Rol) VALUES(?,?)').bind(id,current.rol),
+  env.PG.prepare('UPDATE Cuentas_Usuario SET Version_Sesion=Version_Sesion+1 WHERE ID_Empleado=?').bind(id),
+  env.PG.prepare('INSERT INTO Usuarios_Eliminados(ID_Empleado,Eliminado_UTC,Eliminado_Por) VALUES(?,?,?)').bind(id,new Date().toISOString(),user.empleado_id),
  ]);
  return json({message:'Usuario retirado. Su historial se conserva.'});
 }
+
+
