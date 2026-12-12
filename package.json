@@ -27,5 +27,8 @@
   },
   "engines": {
     "node": ">=22.5"
+  },
+  "dependencies": {
+    "postgres": "^4.3.0"
   }
 }

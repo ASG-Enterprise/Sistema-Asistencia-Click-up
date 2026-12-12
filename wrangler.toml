@@ -1,7 +1,7 @@
 name = "sistema-asistencia-click-up"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
-
+compatibility_flags: ["nodejs_compat"]
 # Archivos estáticos (HTML, CSS, JS). /usuarios/tareas -> frontend/usuarios/tareas.html
 [assets]
 directory = "./frontend/"
@@ -17,6 +17,10 @@ binding = "DB"
 database_name = "bd-erp"
 database_id = "93f76f14-8feb-4cd3-b820-175f6b9b5671"
 migrations_dir = "database/migrations"
+
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "c98098e530b04ea18109a0c50b7a002f"
 
 [observability]
 enabled = true
