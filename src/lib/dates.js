@@ -69,4 +69,3 @@ export function priorityFor(fechaEntrega, estado, ahora) {
   if (horas <= 72) return 'Media';
   return 'Baja';
 }
-

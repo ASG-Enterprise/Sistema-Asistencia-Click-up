@@ -65,4 +65,3 @@ export async function limitedForm(request){
  },cancel(reason){return reader.cancel(reason);}});
  try{return await new Response(stream,{headers:{'Content-Type':type}}).formData();}catch(err){if(err instanceof HttpError)throw err;bad('Formulario de archivos inválido.');}
 }
-

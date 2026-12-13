@@ -56,4 +56,3 @@ export function text(value, { field, min = 1, max = 500, required = true } = {})
   if (v.length > max) throw new HttpError(400, `${field} no puede superar ${max} caracteres.`);
   return v;
 }
-

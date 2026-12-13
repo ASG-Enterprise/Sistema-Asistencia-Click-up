@@ -1,7 +1,7 @@
 name = "sistema-asistencia-click-up"
 main = "src/index.js"
 compatibility_date = "2025-09-01"
-compatibility_flags: ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat"]
 # Archivos estáticos (HTML, CSS, JS). /usuarios/tareas -> frontend/usuarios/tareas.html
 [assets]
 directory = "./frontend/"
@@ -12,16 +12,21 @@ html_handling = "auto-trailing-slash"
 [vars]
 TIMEZONE = "America/Lima"
 
-[[hyperdrive]]
-binding = "HYPERDRIVE"
-id = "c98098e530b04ea18109a0c50b7a002f"
-
-[observability]
+[observability.logs]
 enabled = true
+invocation_logs = true
+
+[observability.traces]
+enabled = false
+
 
 [[r2_buckets]]
 binding = "ATTACHMENTS"
 bucket_name = "erp-adjuntos"
+
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "0b346b5ed60f476283660a4cd2b8950d"
 
 [triggers]
 crons = ["17 * * * *"]

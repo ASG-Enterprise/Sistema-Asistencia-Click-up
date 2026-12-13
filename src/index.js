@@ -1,9 +1,8 @@
 // Punto de entrada del Worker.
-//  - /api/*  -> API (PostgreSQL via Hyperdrive)
+//  - /api/*  -> API (D1)
 //  - resto   -> archivos estáticos de /frontend (binding ASSETS)
 
 import { Router } from './router.js';
-import { installDatabase } from './lib/db.js';
 import { HttpError, fail } from './lib/http.js';
 import { readSession } from './lib/session.js';
 import { DEFAULT_TZ } from './lib/dates.js';
@@ -97,7 +96,6 @@ router.get('/api/reports/summary', reports.summary, { auth: 'any' });
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export async function handleApi(request, env) {
-  installDatabase(env);
   const url = new URL(request.url);
 
   // Defensa CSRF adicional a SameSite=Lax: las mutaciones deben venir del mismo origen.
@@ -122,8 +120,8 @@ export async function handleApi(request, env) {
       }
     }
     if(user){
-      await limit(env.PG,'api-account',String(user.empleado_id),600,60);
-      if(MUTATING.has(request.method))await limit(env.PG,'write-account',String(user.empleado_id),60,60);
+      await limit(env.DB,'api-account',String(user.empleado_id),600,60);
+      if(MUTATING.has(request.method))await limit(env.DB,'write-account',String(user.empleado_id),60,60);
     }
     return await route.handler({ request, env, url, params, user, tz: env.TIMEZONE || DEFAULT_TZ });
   } catch (err) {
@@ -136,8 +134,7 @@ export async function handleApi(request, env) {
 
 export default {
   async scheduled(event,env,ctx) {
-    installDatabase(env);
-    if(event.cron === '* * * * *') ctx.waitUntil(generateDeadlineAlarms(env.PG,event.scheduledTime,env.TIMEZONE || DEFAULT_TZ));
+    if(event.cron === '* * * * *') ctx.waitUntil(generateDeadlineAlarms(env.DB,event.scheduledTime,env.TIMEZONE || DEFAULT_TZ));
     else if(event.cron === '17 * * * *') ctx.waitUntil(Promise.all([attachments.cleanup(env),cleanupSecurity(env),photos.cleanup(env)]));
   },
   async fetch(request, env) {
@@ -145,6 +142,3 @@ export default {
     return secureResponse(await env.ASSETS.fetch(request));
   },
 };
-
-
-
