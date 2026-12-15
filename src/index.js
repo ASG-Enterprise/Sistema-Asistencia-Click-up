@@ -24,6 +24,7 @@ import { limit,cleanupSecurity } from './lib/rate-limit.js';
 import { secureResponse } from './lib/headers.js';
 import { validateAccountSession } from './lib/accounts.js';
 import { generateDeadlineAlarms } from './lib/deadline-alarms.js';
+import { withDatabase } from './db.js';
 
 export const router = new Router();
 
@@ -96,6 +97,7 @@ router.get('/api/reports/summary', reports.summary, { auth: 'any' });
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export async function handleApi(request, env) {
+  env = withDatabase(env);
   const url = new URL(request.url);
 
   // Defensa CSRF adicional a SameSite=Lax: las mutaciones deben venir del mismo origen.
@@ -127,13 +129,14 @@ export async function handleApi(request, env) {
   } catch (err) {
     if(err instanceof URIError)return fail(400,'Ruta mal codificada.');
     if (err instanceof HttpError) return fail(err.status, err.message, err.headers);
-    console.error('[api]', request.method, url.pathname, err?.name||'Error');
+    console.error('[api]', request.method, url.pathname, err?.name||'Error', err?.code||'', err?.message||'');
     return fail(500, 'Error interno del servidor.');
   }
 }
 
 export default {
   async scheduled(event,env,ctx) {
+    env = withDatabase(env);
     if(event.cron === '* * * * *') ctx.waitUntil(generateDeadlineAlarms(env.DB,event.scheduledTime,env.TIMEZONE || DEFAULT_TZ));
     else if(event.cron === '17 * * * *') ctx.waitUntil(Promise.all([attachments.cleanup(env),cleanupSecurity(env),photos.cleanup(env)]));
   },

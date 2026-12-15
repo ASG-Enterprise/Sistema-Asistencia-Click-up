@@ -25,8 +25,8 @@ binding = "ATTACHMENTS"
 bucket_name = "erp-adjuntos"
 
 [[hyperdrive]]
-binding = "HYPERDRIVE"
-id = "0b346b5ed60f476283660a4cd2b8950d"
+binding = "DB"
+id = "a03a709105824eb78943119c0007c237"
 
 [triggers]
 crons = ["17 * * * *"]

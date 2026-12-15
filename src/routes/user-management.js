@@ -70,7 +70,7 @@ export async function list({ env, url }) {
   const { results } = await env.DB.prepare(`SELECT ${PUBLIC} FROM (${ALL}) ${where} ORDER BY nombre COLLATE NOCASE,id LIMIT ? OFFSET ?`)
     .bind(...args,limit,(current-1)*limit).all();
   const stats = await env.DB.prepare(`SELECT COUNT(*) AS activos,
-    COALESCE(SUM(rol='admin'),0) AS administradores, COALESCE(SUM(rol='trabajador'),0) AS trabajadores
+    COUNT(*) FILTER (WHERE rol='admin') AS administradores, COUNT(*) FILTER (WHERE rol='trabajador') AS trabajadores
     FROM (${ALL}) WHERE estado='Activo'`).first();
   return json({ users: results, total: total.n, page: current, pages, limit, has_more:current<pages, stats });
 }

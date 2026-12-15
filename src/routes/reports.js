@@ -36,8 +36,8 @@ export async function summary({ env, user, url, tz }) {
 
   const asistencia = await env.DB.prepare(
     `SELECT COUNT(*) AS total,
-            COALESCE(SUM(Estado_Asistencia = 'A tiempo'), 0) AS a_tiempo,
-            COALESCE(SUM(Estado_Asistencia = 'Tardanza'), 0) AS tardanzas
+            COUNT(*) FILTER (WHERE Estado_Asistencia = 'A tiempo') AS a_tiempo,
+            COUNT(*) FILTER (WHERE Estado_Asistencia = 'Tardanza') AS tardanzas
      FROM Asistencia WHERE Fecha_Calculada BETWEEN ? AND ?${filtro}`,
   ).bind(rango.desde, rango.hasta, ...extra).first();
 
@@ -56,8 +56,8 @@ export async function summary({ env, user, url, tz }) {
   if(prioridad&&!['Alta','Media','Baja'].includes(prioridad))throw new HttpError(400,'Prioridad no válida.');
   const taskWhere=`NOT EXISTS(SELECT 1 FROM Tareas_Control C WHERE C.ID_Tarea=T.ID_Tarea) AND T.Fecha BETWEEN ? AND ?${trabajadorId?' AND EXISTS(SELECT 1 FROM Tareas_Trabajadores TG WHERE TG.ID_Tarea=T.ID_Tarea AND TG.ID_Trabajador=?)':''}${prioridad?' AND D.Prioridad=?':''}`;
   const taskBinds=[rango.desde,rango.hasta,...extra,...(prioridad?[prioridad]:[])];
-  const {results:prioridades}=await env.DB.prepare(`SELECT COALESCE(D.Prioridad,'Sin prioridad') prioridad,COUNT(*) total,SUM(T.Estado_Tarea='Completada') completadas FROM Tareas T LEFT JOIN Tareas_Detalle D ON D.ID_Tarea=T.ID_Tarea WHERE ${taskWhere} GROUP BY COALESCE(D.Prioridad,'Sin prioridad')`).bind(...taskBinds).all();
-  const filtered=await env.DB.prepare(`SELECT COUNT(*) total,COALESCE(SUM(T.Estado_Tarea='Asignada'),0) asignadas,COALESCE(SUM(T.Estado_Tarea='En Progreso'),0) en_progreso,COALESCE(SUM(T.Estado_Tarea='En revisión'),0) en_revision,COALESCE(SUM(T.Estado_Tarea='Completada'),0) completadas,COALESCE(SUM(T.Observaciones LIKE '%FUERA DE PLAZO%'),0) fuera_de_plazo FROM Tareas T LEFT JOIN Tareas_Detalle D ON D.ID_Tarea=T.ID_Tarea WHERE ${taskWhere}`).bind(...taskBinds).first();
+  const {results:prioridades}=await env.DB.prepare(`SELECT COALESCE(D.Prioridad,'Sin prioridad') prioridad,COUNT(*) total,COUNT(*) FILTER(WHERE T.Estado_Tarea='Completada') completadas FROM Tareas T LEFT JOIN Tareas_Detalle D ON D.ID_Tarea=T.ID_Tarea WHERE ${taskWhere} GROUP BY COALESCE(D.Prioridad,'Sin prioridad')`).bind(...taskBinds).all();
+  const filtered=await env.DB.prepare(`SELECT COUNT(*) total,COUNT(*) FILTER(WHERE T.Estado_Tarea='Asignada') asignadas,COUNT(*) FILTER(WHERE T.Estado_Tarea='En Progreso') en_progreso,COUNT(*) FILTER(WHERE T.Estado_Tarea='En revisión') en_revision,COUNT(*) FILTER(WHERE T.Estado_Tarea='Completada') completadas,COUNT(*) FILTER(WHERE T.Observaciones ILIKE '%FUERA DE PLAZO%') fuera_de_plazo FROM Tareas T LEFT JOIN Tareas_Detalle D ON D.ID_Tarea=T.ID_Tarea WHERE ${taskWhere}`).bind(...taskBinds).first();
   if(p.get('detalle')==='1'&&filtered.total>10000)throw new HttpError(413,'Demasiadas tareas para exportar. Selecciona un trabajador y un periodo menor.');
   const puntualidad=await punctuality(env.DB,{desde:rango.desde,hasta:rango.hasta,workerId:trabajadorId,includeDetails:p.get('detalle')==='1'});
   let tareas_detalle;

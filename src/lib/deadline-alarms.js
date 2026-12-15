@@ -12,8 +12,8 @@ export async function generateDeadlineAlarms(db, scheduledTime, tz='America/Lima
  WHERE T.Estado_Tarea IN ('Asignada','En Progreso') AND E.Estado='Activo' AND COALESCE(C.Rol,'trabajador')='trabajador'
  AND NOT EXISTS(SELECT 1 FROM Tareas_Control C WHERE C.ID_Tarea=T.ID_Tarea)
  ${workerId===null?'':'AND TG.ID_Trabajador=?'}
- AND T.Fecha_Entrega >= ? AND T.Fecha_Entrega <= datetime(?, '+60 minutes')
- AND datetime(T.Fecha_Entrega, '-' || U.minutos || ' minutes') <= ?
- AND datetime(T.Fecha_Entrega, '-' || U.minutos || ' minutes') > datetime(?, '-1 minute')
+ AND T.Fecha_Entrega::timestamp >= ?::timestamp AND T.Fecha_Entrega::timestamp <= ?::timestamp + interval '60 minutes'
+ AND T.Fecha_Entrega::timestamp - U.minutos * interval '1 minute' <= ?::timestamp
+ AND T.Fecha_Entrega::timestamp - U.minutos * interval '1 minute' > ?::timestamp - interval '1 minute'
  `).bind(...(workerId===null?[]:[workerId]),when,when,when,when).run();
 }

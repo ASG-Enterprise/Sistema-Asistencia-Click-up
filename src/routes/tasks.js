@@ -68,7 +68,7 @@ export async function list({ env, user, url, tz }) {
   const from=SELECT.slice(SELECT.indexOf('  FROM Tareas'));
   const condition=where.length?'WHERE '+where.join(' AND '):'';
   if(p.get('resumen')==='1'){
-   const stats=await env.DB.prepare(`SELECT COUNT(*) total,COALESCE(SUM(t.Estado_Tarea<>'Completada'),0) pendientes ${from} ${condition}`).bind(...binds).first();return json(stats);
+   const stats=await env.DB.prepare(`SELECT COUNT(*) total,COUNT(*) FILTER (WHERE t.Estado_Tarea<>'Completada') pendientes ${from} ${condition}`).bind(...binds).first();return json(stats);
   }
   if(calendar!==null&&p.get('vista')==='resumen'){
    const {results:days}=await env.DB.prepare(`SELECT substr(t.Fecha_Entrega,1,10) fecha,COUNT(*) total ${from} ${condition} GROUP BY substr(t.Fecha_Entrega,1,10)`).bind(...binds).all();return json({days});
