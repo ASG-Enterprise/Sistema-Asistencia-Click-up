@@ -28,11 +28,9 @@ bucket_name = "erp-adjuntos"
 binding = "DB"
 id = "a03a709105824eb78943119c0007c237"
 
-[[send_email]]
-name = "email"
 
 [triggers]
-crons = ["17 * * * *"]
+crons = ["* * * * *", "17 * * * *"]
 # Secretos (NO van aquí):
 #   producción -> npx wrangler secret put SESSION_SECRET
 #   local      -> archivo .dev.vars (ver .dev.vars.example)

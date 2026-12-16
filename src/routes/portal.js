@@ -49,8 +49,8 @@ const guard = (handler) => async (ctx) => {
 };
 export const panel = guard(async ({ env, socio }) => json({
   socio,
-  abiertos: await all(env, "SELECT id,titulo,entregable,precio::float8 AS precio,plazo_max FROM encargos WHERE estado='abierto' AND especialidad=? ORDER BY id DESC", socio.especialidad),
-  ofertas: await all(env, 'SELECT id,encargo_id,autor,monto::float8 AS monto,dias FROM encargo_ofertas WHERE socio_id=? ORDER BY id', socio.id),
+  abiertos: await all(env, "SELECT id,titulo,entregable,precio::float8 AS precio,plazo_max FROM encargos WHERE estado='abierto' AND especialidad=? AND (solo_socio_id IS NULL OR solo_socio_id=?) ORDER BY id DESC", socio.especialidad, socio.id),
+  ofertas: await all(env, 'SELECT id,encargo_id,autor,monto::float8 AS monto,dias,mensaje,rechazada FROM encargo_ofertas WHERE socio_id=? ORDER BY id', socio.id),
   mios: await all(env, "SELECT id,titulo,entregable,estado,monto::float8 AS monto,to_char(vence,'DD/MM/YYYY') AS vence,archivo_nombre FROM encargos WHERE socio_id=? ORDER BY id DESC", socio.id),
 }));
 export const ofertar = guard(async ({ request, env, params, socio }) => {
@@ -59,7 +59,7 @@ export const ofertar = guard(async ({ request, env, params, socio }) => {
 });
 // El socio acepta la última contraoferta de la empresa: cierra el trato de forma atómica.
 export const aceptar = guard(async ({ env, params, socio }) => {
-  const r = await one(env, "UPDATE encargos e SET estado='en_curso',socio_id=o.socio_id,monto=o.monto,vence=(now() AT TIME ZONE 'America/Lima')::date+o.dias FROM encargo_ofertas o WHERE e.id=? AND e.estado='abierto' AND o.encargo_id=e.id AND o.autor='empresa' AND o.id=(SELECT max(n.id) FROM encargo_ofertas n WHERE n.encargo_id=e.id AND n.socio_id=?) RETURNING e.id", idOf(params.id), socio.id);
+  const r = await one(env, "UPDATE encargos e SET estado='en_curso',socio_id=o.socio_id,monto=o.monto,vence=(now() AT TIME ZONE 'America/Lima')::date+o.dias FROM encargo_ofertas o WHERE e.id=? AND e.estado='abierto' AND o.encargo_id=e.id AND o.autor='empresa' AND NOT o.rechazada AND o.id=(SELECT max(n.id) FROM encargo_ofertas n WHERE n.encargo_id=e.id AND n.socio_id=?) RETURNING e.id", idOf(params.id), socio.id);
   if (!r) throw new HttpError(409, 'La oferta ya no está disponible.');
   return json({ ok: true });
 });
