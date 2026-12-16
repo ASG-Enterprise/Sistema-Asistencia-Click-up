@@ -13,6 +13,7 @@ export const ROUTES = {
     calendario: '/admin/calendario',
     usuarios: '/admin/usuarios',
     configuracion: '/admin/configuracion',
+    socios: '/admin/socios',
     usuarioNuevo: '/admin/usuarios/nuevo',
     usuarioEditar: (id) => `/admin/usuarios/editar?id=${encodeURIComponent(id)}`,
   },
@@ -55,6 +56,7 @@ export const NAV = [
   { key: 'inicio', label: 'Inicio', icon: 'home', href: (rol) => ROUTES[rol].inicio },
   { key: 'anuncios', label: 'Anuncios', icon: 'mega', href: (rol) => ROUTES[rol].anuncios },
   { key: 'calendario', label: 'Calendario', icon: 'cal', href: (rol) => ROUTES[rol].calendario },
+  { key: 'socios', label: 'Socios', icon: 'users', href: (rol) => ROUTES[rol].socios, roles: ['admin'] },
   { key: 'usuarios', label: 'Usuarios', icon: 'users', href: (rol) => ROUTES[rol].usuarios, roles: ['admin'] },
 ];
 

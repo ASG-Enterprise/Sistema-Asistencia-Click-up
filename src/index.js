@@ -14,6 +14,8 @@ import * as reports from './routes/reports.js';
 import * as account from './routes/account.js';
 import * as notifications from './routes/notifications.js';
 import * as users from './routes/users.js';
+import * as portal from './routes/portal.js';
+import * as socios from './routes/socios.js';
 import * as areas from './routes/areas.js';
 import * as express from './routes/express.js';
 import * as photos from './routes/photos.js';
@@ -90,6 +92,26 @@ router.get('/api/admin/users/:id', userManagement.detail, { auth: 'admin' });
 router.put('/api/admin/users/:id', userManagement.update, { auth: 'admin' });
 router.delete('/api/admin/users/:id', userManagement.remove, { auth: 'admin' });
 router.put('/api/admin/users/:id/status', userManagement.setStatus, { auth: 'admin' });
+
+// Socios externos (solo administrador)
+router.get('/api/socios', socios.overview, { auth: 'admin' });
+router.post('/api/socios', socios.addSocio, { auth: 'admin' });
+router.post('/api/encargos', socios.addEncargo, { auth: 'admin' });
+router.post('/api/encargos/:id/ofertas', socios.addOferta, { auth: 'admin' });
+router.post('/api/encargos/:id/cerrar', socios.cerrar, { auth: 'admin' });
+router.put('/api/encargos/:id/entrega', socios.entregar, { auth: 'admin' });
+router.get('/api/encargos/:id/entrega', socios.descargar, { auth: 'admin' });
+router.post('/api/encargos/:id/aprobar', socios.aprobar, { auth: 'admin' });
+
+router.post('/api/socios/:id/acceso', portal.acceso, { auth: 'admin' });
+// Portal externo: cada ruta valida la sesión de socio (excepto login/logout).
+router.post('/api/socio/login', portal.login, { auth: false });
+router.post('/api/socio/logout', portal.logout, { auth: false });
+router.get('/api/socio/panel', portal.panel, { auth: false });
+router.post('/api/socio/encargos/:id/ofertas', portal.ofertar, { auth: false });
+router.post('/api/socio/encargos/:id/aceptar', portal.aceptar, { auth: false });
+router.put('/api/socio/encargos/:id/entrega', portal.entregar, { auth: false });
+router.get('/api/socio/encargos/:id/entrega', portal.descargar, { auth: false });
 
 // Reportes
 router.get('/api/reports/summary', reports.summary, { auth: 'any' });

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<script src="/js/theme-init.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#080808">
+<title>Socios · Intranet Arquitectura &amp; Servicios Generales</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Playfair+Display:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/modulos.css">
+</head>
+<body data-role="admin" class="is-loading module-page">
+<noscript><p>Esta aplicación necesita JavaScript habilitado.</p></noscript>
+<div class="app"><main class="main">
+<header class="topbar">
+  <div><h1 class="page-title">Socios y encargos</h1><p class="page-sub">Se paga solo por entregables aprobados</p></div>
+  <div class="top-actions">
+    <div class="notif-wrap"><button class="icon-btn" id="bell" type="button" aria-label="Notificaciones"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 003.4 0"/></svg><span class="dot" hidden></span></button><div class="notif-panel" id="notif-panel" hidden></div></div>
+    <label for="menu-check" class="icon-btn menu-toggle" aria-label="Abrir menú" role="button" tabindex="0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></label>
+  </div>
+</header>
+<p id="page-message" class="module-message error" role="alert" hidden></p>
+<nav class="btn-row" id="tabs" style="margin-bottom:22px"></nav>
+<div id="view" aria-live="polite">Cargando…</div>
+<details style="margin-top:28px"><summary>Cómo funciona</summary><p>Publica el encargo, registra las propuestas de cada socio (por turnos, máximo 20), cierra el trato, sube el archivo recibido y aprueba. El pago se registra una sola vez y lo entregado no se borra.</p></details>
+</main></div>
+<script type="module" src="/js/pages/socios.js"></script>
+</body></html>
