@@ -48,7 +48,7 @@ class Statement {
 }
 function result(rows) { const count = rows.count ?? rows.length; return { success: true, results: rows, meta: { changes: count, last_row_id: rows[0]?.__insert_id ?? null } }; }
 
-class Database {
+export class Database {
   constructor(sql) { this.sql = sql; this.raw = sql; this.close = () => sql.end(); }
   prepare(text) { return new Statement(this, text); }
   async batch(statements) {

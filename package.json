@@ -16,6 +16,7 @@
     "predeploy:check": "npm run build:assets"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "wrangler": "^4.0.0"
   },
   "engines": {

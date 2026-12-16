@@ -10,6 +10,7 @@ export async function overview({ env }) {
     socios: await all(env, "SELECT s.id,s.nombre,s.especialidad,s.correo,s.activo,(count(*) FILTER (WHERE e.estado='aprobado'))::int AS terminados,(count(*) FILTER (WHERE e.estado IN('en_curso','entregado')))::int AS en_curso,round(100*avg((e.entregado_en<=e.vence)::int) FILTER (WHERE e.estado='aprobado'))::int AS a_tiempo,(avg(e.correcciones) FILTER (WHERE e.estado='aprobado'))::float8 AS correcciones,COALESCE(sum(e.monto) FILTER (WHERE e.estado='aprobado'),0)::float8 AS total FROM socios s LEFT JOIN encargos e ON e.socio_id=s.id GROUP BY s.id ORDER BY s.nombre"),
     encargos: await all(env, "SELECT e.id,e.titulo,e.especialidad,e.entregable,e.precio::float8 AS precio,e.plazo_max,e.estado,e.monto::float8 AS monto,to_char(e.vence,'DD/MM/YYYY') AS vence,e.archivo_nombre,e.correcciones,s.nombre AS socio,d.nombre AS solo,e.solo_socio_id FROM encargos e LEFT JOIN socios s ON s.id=e.socio_id LEFT JOIN socios d ON d.id=e.solo_socio_id ORDER BY e.id DESC LIMIT 200"),
     ofertas: await all(env, "SELECT o.id,o.encargo_id,o.socio_id,o.autor,o.monto::float8 AS monto,o.dias,o.mensaje,s.nombre AS socio FROM encargo_ofertas o JOIN socios s ON s.id=o.socio_id JOIN encargos e ON e.id=o.encargo_id WHERE e.estado='abierto' AND NOT o.rechazada ORDER BY o.id"),
+    expedientes: await all(env, "SELECT id,titulo FROM expedientes WHERE estado IN('venta','cerrado') ORDER BY id DESC LIMIT 300"),
     pagos: await all(env, "SELECT p.encargo_id,(p.pagado IS NOT NULL) AS pagado,e.titulo,s.nombre AS socio,p.monto::float8 AS monto,to_char(p.fecha AT TIME ZONE 'America/Lima','DD/MM/YYYY') AS fecha FROM socio_pagos p JOIN encargos e ON e.id=p.encargo_id JOIN socios s ON s.id=p.socio_id ORDER BY p.fecha DESC LIMIT 200"),
   });
 }
@@ -19,9 +20,10 @@ export async function addSocio({ request, env }) {
   return json({ ok: true }, 201);
 }
 export async function addEncargo({ request, env }) {
-  const b = await readJson(request), solo = idOf(b.solo_socio_id) || null;
+  const b = await readJson(request), solo = idOf(b.solo_socio_id) || null, exp = idOf(b.expediente_id) || null;
+  if (exp && !await one(env, "SELECT 1 AS ok FROM expedientes WHERE id=? AND estado IN('venta','cerrado')", exp)) throw new HttpError(400, 'Expediente no válido.');
   if (solo && !await one(env, 'SELECT 1 AS ok FROM socios WHERE id=? AND especialidad=?', solo, String(b.especialidad))) throw new HttpError(400, 'Ese socio no es de la especialidad.');
-  await env.DB.prepare('INSERT INTO encargos(titulo,especialidad,entregable,precio,plazo_max,solo_socio_id) VALUES(?,?,?,?,?,?)').bind(text(b.titulo, { field: 'Título', max: 160 }), text(b.especialidad, { field: 'Especialidad', max: 80 }), text(b.entregable, { field: 'Entregable', max: 2000 }), money(b.precio), b.plazo_max ? days(b.plazo_max) : null, solo).run();
+  await env.DB.prepare('INSERT INTO encargos(titulo,especialidad,entregable,precio,plazo_max,solo_socio_id,expediente_id) VALUES(?,?,?,?,?,?,?)').bind(text(b.titulo, { field: 'Título', max: 160 }), text(b.especialidad, { field: 'Especialidad', max: 80 }), text(b.entregable, { field: 'Entregable', max: 2000 }), money(b.precio), b.plazo_max ? days(b.plazo_max) : null, solo, exp).run();
   return json({ ok: true }, 201);
 }
 export async function addOferta({ request, env, params }) {

@@ -16,6 +16,7 @@ import * as notifications from './routes/notifications.js';
 import * as users from './routes/users.js';
 import * as portal from './routes/portal.js';
 import * as socios from './routes/socios.js';
+import * as finanzas from './routes/finanzas.js';
 import * as areas from './routes/areas.js';
 import * as express from './routes/express.js';
 import * as photos from './routes/photos.js';
@@ -116,6 +117,27 @@ router.post('/api/socio/encargos/:id/ofertas', portal.ofertar, { auth: false });
 router.post('/api/socio/encargos/:id/aceptar', portal.aceptar, { auth: false });
 router.put('/api/socio/encargos/:id/entrega', portal.entregar, { auth: false });
 router.get('/api/socio/encargos/:id/entrega', portal.descargar, { auth: false });
+
+// Finanzas: ventas y comprobantes (ambos roles, con alcance propio), caja, reparto, agenda e incentivos (administrador).
+router.get('/api/finanzas', finanzas.overview, { auth: 'any' });
+router.post('/api/finanzas/expedientes', finanzas.crearExpediente, { auth: 'any' });
+router.post('/api/finanzas/expedientes/:id/estado', finanzas.estadoExpediente, { auth: 'any' });
+router.put('/api/finanzas/expedientes/:id', finanzas.editarExpediente, { auth: 'admin' });
+router.post('/api/finanzas/comprobantes', finanzas.crearComprobante, { auth: 'any' });
+router.get('/api/finanzas/comprobantes/:id', finanzas.verComprobante, { auth: 'any' });
+router.post('/api/finanzas/comprobantes/:id/anular', finanzas.anularComprobante, { auth: 'admin' });
+router.post('/api/finanzas/horas', finanzas.registrarHoras, { auth: 'any' });
+router.post('/api/finanzas/cobros', finanzas.crearCobro, { auth: 'admin' });
+router.delete('/api/finanzas/cobros/:id', finanzas.eliminarCobro, { auth: 'admin' });
+router.post('/api/finanzas/egresos', finanzas.crearEgreso, { auth: 'admin' });
+router.delete('/api/finanzas/egresos/:id', finanzas.eliminarEgreso, { auth: 'admin' });
+router.post('/api/finanzas/vencimientos', finanzas.crearVencimiento, { auth: 'admin' });
+router.post('/api/finanzas/vencimientos/:id/cumplir', finanzas.cumplirVencimiento, { auth: 'admin' });
+router.post('/api/finanzas/servicios', finanzas.crearServicio, { auth: 'admin' });
+router.put('/api/finanzas/servicios/:id', finanzas.configurarServicio, { auth: 'admin' });
+router.post('/api/finanzas/comisiones/pagar', finanzas.pagarComisiones, { auth: 'admin' });
+router.post('/api/finanzas/ajustes', finanzas.crearAjuste, { auth: 'admin' });
+router.post('/api/finanzas/ajustes/:id/estado', finanzas.estadoAjuste, { auth: 'admin' });
 
 // Reportes
 router.get('/api/reports/summary', reports.summary, { auth: 'any' });

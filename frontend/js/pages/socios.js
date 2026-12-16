@@ -47,6 +47,7 @@ const views = {
   nuevo: () => `<article class="card"><h2>Nuevo encargo</h2>${form('/api/encargos', field('Trabajo', '<input name="titulo" required maxlength="160">') + esp() +
     field('Entregable exacto', '<input name="entregable" required maxlength="2000">') + field('Precio inicial (S/)', '<input name="precio" type="number" min="1" step="0.01" required>') +
     field('Plazo máximo en días (opcional)', '<input name="plazo_max" type="number" min="1" max="90">') +
+    field('Expediente (opcional, para rentabilidad)', `<select name="expediente_id"><option value="">Sin expediente</option>${options(data.expedientes.map((x) => [x.id, `EXP-${String(x.id).padStart(4, '0')} · ${x.titulo}`]))}</select>`) +
     field('Enviar a', `<select name="solo_socio_id"><option value="">Todos los de la especialidad</option>${options(data.socios.map((s) => [s.id, `${s.nombre} (${s.especialidad})`]))}</select>`), 'Publicar encargo')}</article>`,
   trabajos: () => `<div class="so-scroll so-tabs">${Object.entries(FILTERS).map(([k, [t, f]]) => pill(k, t, filter, 'filter', data.encargos.filter(f).length)).join('')}</div>` +
     (data.encargos.filter(FILTERS[filter][1]).map((e) => card(e, status(e), e.estado === 'abierto'

@@ -61,6 +61,28 @@ La base `bd-empresa2` y el secreto `SESSION_SECRET` ya están configurados en el
 | `GET /projects` · `GET /users?q=` | admin | Catálogos |
 | `GET /reports/summary?periodo=semana\|mes\|todo&trabajador=` | todos* | Indicadores y datos del gráfico |
 
+## Ventas y finanzas (`/admin/finanzas`, `/usuarios/ventas`)
+
+Migración: `supabase/migrations/20261216000000_finanzas.sql` (aplicar antes de desplegar: `socios.js` ya la usa).
+
+- **Trazabilidad:** toda operación (presupuesto, venta, comprobante, cobro, horas, egreso, bono…) se guarda en `fin_operaciones` en la misma sentencia, con el código del usuario y si tenía el turno de asistencia abierto.
+- **Reparto %:** cada cobro se reparte solo (venta / técnico / oficina / fondo) según el % del servicio, que define el administrador. Sin % configurado no se registran cobros.
+- **Caja y agenda:** egresos fijos/variables, pagos a socios, comisiones y bonos pagados forman el flujo mensual; los compromisos mensuales se reagendan solos.
+- **Rentabilidad:** por expediente y por área: cobros − comisiones − externos − gastos directos − mermas − planilla imputada (horas × sueldo/horas_mes), contra la meta de margen del área.
+- **Comprobantes:** factura, boleta, recibo por honorarios y nota de venta con numeración interna y vista imprimible (`/comprobante?id=`). No reemplazan el CPE de SUNAT. Datos fiscales de la empresa en `frontend/js/pages/comprobante.js`.
+
+| Método y ruta | Quién | Descripción |
+|---|---|---|
+| `GET /finanzas?periodo=AAAA-MM` | todos* | Panel completo (*colaborador: solo lo suyo) |
+| `POST /finanzas/expedientes` · `POST /finanzas/expedientes/:id/estado` | todos* | Presupuesto y cambio a venta/rechazado (cerrar/anular: admin) |
+| `POST /finanzas/comprobantes` · `GET /finanzas/comprobantes/:id` · `POST /finanzas/horas` | todos* | Sobre expedientes propios |
+| `PUT /finanzas/expedientes/:id` · `POST/DELETE /finanzas/cobros` · `POST/DELETE /finanzas/egresos` | admin | Caja |
+| `POST /finanzas/vencimientos` · `POST /finanzas/vencimientos/:id/cumplir` | admin | Agenda |
+| `POST /finanzas/servicios` · `PUT /finanzas/servicios/:id` · `POST /finanzas/comisiones/pagar` | admin | Reparto |
+| `POST /finanzas/ajustes` · `POST /finanzas/ajustes/:id/estado` | admin | Bonos, descuentos y sueldos |
+
+Pruebas: `tests/finanzas.test.mjs` (dinero) y `tests/finanzas-pg.test.mjs` (flujo completo en PostgreSQL embebido).
+
 ## Navegación y rutas en JavaScript
 
 Todas las URLs viven en `frontend/js/config.js` (`ROUTES`, `API`, `NAV`). Cada página interna carga su script
