@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=Playfair+Display:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="/css/styles.css">
 <link rel="stylesheet" href="/css/modulos.css">
+<link rel="stylesheet" href="/css/socios.css">
 </head>
 <body data-role="admin" class="is-loading module-page">
 <noscript><p>Esta aplicación necesita JavaScript habilitado.</p></noscript>
@@ -25,9 +26,12 @@
   </div>
 </header>
 <p id="page-message" class="module-message error" role="alert" hidden></p>
-<nav class="btn-row" id="tabs" style="margin-bottom:22px"></nav>
+<div class="so-actions"><button class="btn outline sm" type="button" data-rules>Reglas y guía</button><button class="btn outline sm" type="button" data-refresh>Actualizar</button><button class="btn sm" type="button" data-tab="nuevo">+ Nuevo encargo</button></div>
+<p id="rules" class="so-note" hidden>Publica el encargo, negocia por turnos (máximo 20 propuestas por socio), cierra el trato, revisa la entrega y aprueba. Gana el primero con quien cierres. Después marca el pago.</p>
+<div class="so-scroll so-kpis" id="kpis"></div>
+<nav class="so-scroll so-tabs" id="tabs" aria-label="Secciones de Socios"></nav>
 <div id="view" aria-live="polite">Cargando…</div>
-<details style="margin-top:28px"><summary>Cómo funciona</summary><p>Publica el encargo, registra las propuestas de cada socio (por turnos, máximo 20), cierra el trato, sube el archivo recibido y aprueba. El pago se registra una sola vez y lo entregado no se borra.</p></details>
 </main></div>
 <script type="module" src="/js/pages/socios.js"></script>
 </body></html>
+

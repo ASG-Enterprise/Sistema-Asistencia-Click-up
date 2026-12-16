@@ -16,3 +16,6 @@ database/private/
 *.key
 schema.sql
 schema.original.sql
+
+# Respaldos con datos reales
+respaldo*.sql

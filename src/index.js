@@ -103,6 +103,10 @@ router.put('/api/encargos/:id/entrega', socios.entregar, { auth: 'admin' });
 router.get('/api/encargos/:id/entrega', socios.descargar, { auth: 'admin' });
 router.post('/api/encargos/:id/aprobar', socios.aprobar, { auth: 'admin' });
 
+router.post('/api/encargos/:id/cancelar', socios.cancelar, { auth: 'admin' });
+router.post('/api/encargos/:id/rechazar', socios.rechazar, { auth: 'admin' });
+router.post('/api/encargos/:id/corregir', socios.corregir, { auth: 'admin' });
+router.post('/api/encargos/:id/pagar', socios.pagar, { auth: 'admin' });
 router.post('/api/socios/:id/acceso', portal.acceso, { auth: 'admin' });
 // Portal externo: cada ruta valida la sesión de socio (excepto login/logout).
 router.post('/api/socio/login', portal.login, { auth: false });
