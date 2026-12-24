@@ -22,7 +22,6 @@ import * as express from './routes/express.js';
 import * as photos from './routes/photos.js';
 import * as announcements from './routes/announcements.js';
 import * as userManagement from './routes/user-management.js';
-import { preview } from './lib/identity.js';
 import { limit,cleanupSecurity } from './lib/rate-limit.js';
 import { secureResponse } from './lib/headers.js';
 import { validateAccountSession } from './lib/accounts.js';
@@ -86,7 +85,6 @@ router.get('/api/announcements', announcements.list, { auth: 'any' });
 router.post('/api/announcements', announcements.create, { auth: 'admin' });
 
 // Gestión de cuentas; /api/users conserva el catálogo de trabajadores.
-router.post('/api/admin/users/preview-email',preview,{auth:'admin'});
 router.get('/api/admin/users', userManagement.list, { auth: 'admin' });
 router.post('/api/admin/users', userManagement.create, { auth: 'admin' });
 router.get('/api/admin/users/:id', userManagement.detail, { auth: 'admin' });

@@ -78,7 +78,6 @@ export const Announcements = {
   create: (body) => request('POST', API.announcements, { body }),
 };
 export const ManagedUsers = {
-  previewEmail: body=>request('POST','/api/admin/users/preview-email',{body}),
   list: (params) => request('GET', API.managedUsers, { params }),
   get: (id) => request('GET', API.managedUser(id)),
   create: (body) => request('POST', API.managedUsers, { body }),

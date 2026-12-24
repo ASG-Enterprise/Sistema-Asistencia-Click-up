@@ -28,6 +28,9 @@ bucket_name = "erp-adjuntos"
 binding = "DB"
 id = "a03a709105824eb78943119c0007c237"
 
+[[send_email]]
+name = "email"
+
 [triggers]
 crons = ["* * * * *", "17 * * * *"]
 # Secretos (NO van aquí):

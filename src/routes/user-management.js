@@ -3,7 +3,7 @@ import { HttpError, intParam, json, readJson, text } from '../lib/http.js';
 import { hashPin } from '../lib/security.js';
 import { ACCOUNT_TYPES } from '../lib/accounts.js';
 import { validateSchedule, readSchedule, scheduleStatement } from '../lib/work-schedule.js';
-import { identityFields,corporateEmail } from '../lib/identity.js';
+import { identityFields } from '../lib/identity.js';
 import { nowLocal } from '../lib/dates.js';
 import { validateArea } from './areas.js';
 
@@ -18,8 +18,8 @@ const ALL_BASE = `SELECT E.ID_Empleado AS id, E.Nombre_Completo AS nombre, E.Cor
  LEFT JOIN Cuentas_Usuario C ON C.ID_Empleado=E.ID_Empleado
  WHERE COALESCE(C.Rol,CASE WHEN EXISTS(SELECT 1 FROM Administrador A WHERE A.ID_Empleado=E.ID_Empleado)
  THEN 'admin' ELSE 'trabajador' END)='trabajador'`;
-const ALL=`SELECT B.*,I.Nombres AS nombres,I.Apellido_Paterno AS apellido_paterno,I.Apellido_Materno AS apellido_materno,I.Correo_Personal AS correo_personal,I.Correo_Corporativo AS correo_corporativo,I.Revisar_Nombre AS revisar_nombre,I.Requiere_Clave AS requiere_clave,EA.ID_Area AS area_id,AT.Nombre AS area,COALESCE(EC.Cargo,TW.Rol_Cargo) AS cargo,EXISTS(SELECT 1 FROM Fotos_Usuario FU WHERE FU.ID_Empleado=B.id) AS tiene_foto FROM (${ALL_BASE}) B LEFT JOIN Identidad_Usuario I ON I.ID_Empleado=B.id LEFT JOIN Empleados_Area EA ON EA.ID_Empleado=B.id LEFT JOIN Areas_Trabajo AT ON AT.ID_Area=EA.ID_Area LEFT JOIN Empleados_Cargo EC ON EC.ID_Empleado=B.id LEFT JOIN Trabajadores TW ON TW.ID_Empleado=B.id WHERE NOT EXISTS (SELECT 1 FROM Usuarios_Eliminados UE WHERE UE.ID_Empleado=B.id)`;
-const PUBLIC = 'id,nombre,correo,telefono,estado,rol,codigo,nombres,apellido_paterno,apellido_materno,correo_personal,correo_corporativo,revisar_nombre,requiere_clave,area_id,area,cargo,tiene_foto';
+const ALL=`SELECT B.*,I.Nombres AS nombres,I.Apellido_Paterno AS apellido_paterno,I.Apellido_Materno AS apellido_materno,I.Correo_Personal AS correo_personal,I.Revisar_Nombre AS revisar_nombre,I.Requiere_Clave AS requiere_clave,EA.ID_Area AS area_id,AT.Nombre AS area,COALESCE(EC.Cargo,TW.Rol_Cargo) AS cargo,EXISTS(SELECT 1 FROM Fotos_Usuario FU WHERE FU.ID_Empleado=B.id) AS tiene_foto FROM (${ALL_BASE}) B LEFT JOIN Identidad_Usuario I ON I.ID_Empleado=B.id LEFT JOIN Empleados_Area EA ON EA.ID_Empleado=B.id LEFT JOIN Areas_Trabajo AT ON AT.ID_Area=EA.ID_Area LEFT JOIN Empleados_Cargo EC ON EC.ID_Empleado=B.id LEFT JOIN Trabajadores TW ON TW.ID_Empleado=B.id WHERE NOT EXISTS (SELECT 1 FROM Usuarios_Eliminados UE WHERE UE.ID_Empleado=B.id)`;
+const PUBLIC = 'id,nombre,correo,telefono,estado,rol,codigo,nombres,apellido_paterno,apellido_materno,correo_personal,revisar_nombre,requiere_clave,area_id,area,cargo,tiene_foto';
 const role = (v) => { if (!Object.hasOwn(ACCOUNT_TYPES, v)) throw new HttpError(400, 'Rol no válido.'); return v; };
 const idOf = (params) => intParam(params.id, { min: 1 });
 
@@ -41,7 +41,9 @@ async function fields(db, body, id = 0, { creating = false } = {}) {
   }
   const existing = await db.prepare('SELECT ID_Empleado FROM Empleados WHERE lower(Correo)=? AND ID_Empleado<>? LIMIT 1').bind(correo,id).first();
   if (correo && existing) throw new HttpError(409, 'Ese correo ya está registrado.');
-  return { ...identity, nombre, correo, telefono, rol, cargo, pin: pin || null, corporate:await corporateEmail(db,identity.names,rol,id) };
+  const duplicate=await db.prepare('SELECT ID_Empleado FROM Identidad_Usuario WHERE lower(Correo_Personal)=lower(?) AND ID_Empleado<>? LIMIT 1').bind(identity.personal,id).first();
+  if(duplicate)throw new HttpError(409,'Ese correo personal ya está asignado a otra cuenta.');
+  return { ...identity, nombre, correo:identity.personal, telefono, rol, cargo, pin: pin || null };
 }
 async function batch(db, stmts) {
   try { return await db.batch(stmts); }
@@ -52,7 +54,6 @@ async function batch(db, stmts) {
     throw err;
   }
 }
-
 export async function list({ env, url }) {
   const q = (url.searchParams.get('q') ?? '').trim().slice(0,120);
   const rol = url.searchParams.get('rol') || '';
@@ -61,7 +62,7 @@ export async function list({ env, url }) {
   if (estado && !['Activo','Inactivo'].includes(estado)) throw new HttpError(400, 'Estado no válido.');
   const {page,limit}=pagination(url.searchParams);
   const clauses = [], args = [];
-  if (q) { clauses.push('(nombre LIKE ? OR codigo LIKE ? OR correo_corporativo LIKE ?)'); args.push(`%${q}%`,`%${q}%`,`%${q}%`); }
+  if (q) { clauses.push('(nombre LIKE ? OR codigo LIKE ? OR correo_personal LIKE ?)'); args.push(`%${q}%`,`%${q}%`,`%${q}%`); }
   if (rol) { clauses.push('rol=?'); args.push(rol); }
   if (estado) { clauses.push('estado=?'); args.push(estado); }
   const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
@@ -96,11 +97,11 @@ export async function create({ env, request }) {
   ];
   if(horario!==null)stmts.push(env.DB.prepare(`INSERT INTO Horarios_Laborales(ID_Empleado,Horario_JSON,Actualizado_En)
     SELECT ID_Empleado,?,? FROM ${a.table} WHERE ${a.code}=?`).bind(JSON.stringify(horario),nowLocal('America/Lima').fechaHora,codigo));
-  stmts.push(env.DB.prepare(`INSERT INTO Identidad_Usuario(ID_Empleado,Nombres,Apellido_Paterno,Apellido_Materno,Correo_Personal,Correo_Corporativo) SELECT ID_Empleado,?,?,?,?,? FROM ${a.table} WHERE ${a.code}=?`).bind(f.names,f.paternal,f.maternal,f.personal,f.corporate,codigo));
+  stmts.push(env.DB.prepare(`INSERT INTO Identidad_Usuario(ID_Empleado,Nombres,Apellido_Paterno,Apellido_Materno,Correo_Personal) SELECT ID_Empleado,?,?,?,? FROM ${a.table} WHERE ${a.code}=?`).bind(f.names,f.paternal,f.maternal,f.personal,codigo));
   if(areaId!==undefined)stmts.push(env.DB.prepare(`INSERT INTO Empleados_Area(ID_Empleado,ID_Area) SELECT ID_Empleado,? FROM ${a.table} WHERE ${a.code}=?`).bind(areaId,codigo));
   if(f.cargo!==undefined&&f.cargo!==null)stmts.push(env.DB.prepare(`INSERT INTO Empleados_Cargo(ID_Empleado,Cargo) SELECT ID_Empleado,? FROM ${a.table} WHERE ${a.code}=?`).bind(f.cargo,codigo));
   const r=await batch(env.DB,stmts);
-  return json({ user: { horario, zona_horaria:'America/Lima', id:r[0].meta.last_row_id, area_id:areaId??null, correo_corporativo:f.corporate,nombres:f.names,apellido_paterno:f.paternal,apellido_materno:f.maternal,correo_personal:f.personal, nombre:f.nombre, correo:f.correo, telefono:f.telefono, rol:f.rol, estado:'Activo', codigo } },201);
+  return json({ user: { horario, zona_horaria:'America/Lima', id:r[0].meta.last_row_id, area_id:areaId??null, correo_personal:f.personal,nombres:f.names,apellido_paterno:f.paternal,apellido_materno:f.maternal, nombre:f.nombre, correo:f.correo, telefono:f.telefono, rol:f.rol, estado:'Activo', codigo } },201);
 }
 export async function update({ env, params, request, user }) {
   const id=idOf(params), current=await getAccount(env.DB,id);
@@ -110,7 +111,7 @@ export async function update({ env, params, request, user }) {
   const areaId=await validateArea(env.DB,body.area_id);
   if (id===user.empleado_id && f.rol!==current.rol) throw new HttpError(409,'No puedes cambiar tu propio rol.');
   const pin=f.pin ? await hashPin(f.pin) : current.pin;
-  const invalidate=Boolean(f.pin) || f.rol!==current.rol || f.corporate!==current.correo_corporativo;
+  const invalidate=Boolean(f.pin) || f.rol!==current.rol || f.personal!==current.correo_personal;
   const stmts=[
     env.DB.prepare('UPDATE Empleados SET Nombre_Completo=?,Correo=?,Telefono=? WHERE ID_Empleado=?').bind(f.nombre,f.correo,f.telefono,id),
     env.DB.prepare('INSERT OR IGNORE INTO Cuentas_Usuario(ID_Empleado,Rol) VALUES(?,?)').bind(id,current.rol),
@@ -128,7 +129,8 @@ export async function update({ env, params, request, user }) {
     stmts.push(env.DB.prepare(`UPDATE ${a.table} SET ${a.code}=?,PIN_Acceso=? WHERE ID_Empleado=?`).bind(current.codigo,pin,id));
   }
   if(horario!==undefined)stmts.push(scheduleStatement(env.DB,id,horario,nowLocal('America/Lima').fechaHora));
-  stmts.push(env.DB.prepare(`UPDATE Identidad_Usuario SET Nombres=?,Apellido_Paterno=?,Apellido_Materno=?,Correo_Personal=?,Correo_Corporativo=?,Revisar_Nombre=0,Requiere_Clave=CASE WHEN ? THEN 0 ELSE Requiere_Clave END WHERE ID_Empleado=?`).bind(f.names,f.paternal,f.maternal,f.personal,f.corporate,f.pin?1:0,id));
+  stmts.push(env.DB.prepare(`UPDATE Identidad_Usuario SET Nombres=?,Apellido_Paterno=?,Apellido_Materno=?,Correo_Personal=?,Revisar_Nombre=0,Requiere_Clave=CASE WHEN ? THEN 0 ELSE Requiere_Clave END WHERE ID_Empleado=?`).bind(f.names,f.paternal,f.maternal,f.personal,f.pin?1:0,id));
+  stmts.push(env.DB.prepare('UPDATE Empleados SET Correo=? WHERE ID_Empleado=?').bind(f.personal,id));
   if(f.cargo!==undefined)stmts.push(env.DB.prepare('INSERT INTO Empleados_Cargo(ID_Empleado,Cargo) VALUES(?,?) ON CONFLICT(ID_Empleado) DO UPDATE SET Cargo=excluded.Cargo').bind(id,f.cargo??''));
   if(areaId!==undefined)stmts.push(env.DB.prepare('INSERT INTO Empleados_Area(ID_Empleado,ID_Area) VALUES(?,?) ON CONFLICT(ID_Empleado) DO UPDATE SET ID_Area=excluded.ID_Area').bind(id,areaId));
   await batch(env.DB,stmts);
@@ -148,7 +150,6 @@ export async function setStatus({ env,params,request,user }) {
   ]);
   return json({ok:true});
 }
-
 // Retira la cuenta de administración sin borrar sus registros históricos.
 export async function remove({env,params,user}) {
  const id=idOf(params);if(id===user.empleado_id)throw new HttpError(409,'No puedes eliminar tu propia cuenta.');

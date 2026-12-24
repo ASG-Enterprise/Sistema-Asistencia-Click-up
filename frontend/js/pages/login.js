@@ -23,7 +23,7 @@ form.addEventListener('submit', async (e) => {
   message.hidden = true;
   const correo = $('#login-email').value.trim();
   const pin = $('#login-pin').value;
-  if (!correo || !pin) return showError('Ingresa tu correo corporativo y contraseña.');
+  if (!correo || !pin) return showError('Ingresa tu correo personal y contraseña.');
 
   submit.disabled = true;
   submit.textContent = 'Ingresando…';

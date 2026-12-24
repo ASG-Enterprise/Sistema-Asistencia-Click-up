@@ -24,17 +24,89 @@
     <label for="menu-check" class="icon-btn menu-toggle" aria-label="Abrir menú" role="button" tabindex="0"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></label>
   </div>
 </header>
-<div class="settings-layout"><nav class="settings-nav card" aria-label="Opciones de configuración">
-<a href="#mi-cuenta">Mi cuenta<small>Información personal y cargo</small></a><a href="#seguridad">Seguridad y contraseña<small>Protege tu cuenta</small></a><a href="#avisos">Notificaciones<small>Alertas de tareas</small></a><a href="#apariencia">Apariencia y preferencias<small>Personaliza tu experiencia</small></a><a href="#documentos">Mis documentos<small>Archivos de conversaciones</small></a><a href="#ayuda">Ayuda y soporte<small>Información del sistema</small></a></nav>
-<div class="settings-sections">
-<section class="settings-card card" id="mi-cuenta"><div class="settings-heading"><div><h2>Mi cuenta</h2><p>Revisa y actualiza tu información personal.</p></div><button class="btn sm outline" id="edit-profile" type="button">Editar</button></div><div id="profile-info" aria-live="polite"><p>Cargando información…</p></div></section>
-<section class="settings-card card" id="seguridad"><div class="settings-heading"><div><h2>Seguridad y contraseña</h2><p>Mantén tu cuenta segura.</p></div><button class="btn sm outline" id="change-password" type="button">Cambiar contraseña</button></div><p>El acceso utiliza tu correo corporativo y contraseña. Al cambiar la contraseña se cierran las sesiones anteriores en todos tus dispositivos.</p><p class="muted">Por seguridad no se muestra ni se recupera la contraseña actual.</p></section>
-<section class="settings-card card" id="avisos"><div class="settings-heading"><div><h2>Notificaciones</h2><p>Elige qué avisos mostrar en esta cuenta y navegador.</p></div></div><label class="settings-toggle"><span>Tareas asignadas<small>Avisos cuando te asignen nuevas tareas.</small></span><input id="pref-assignments" type="checkbox" role="switch"></label><label class="settings-toggle"><span>Cambios de estado y revisión<small>Avances, entregas, devoluciones y aprobaciones.</small></span><input id="pref-status" type="checkbox" role="switch"></label><p class="muted">Ocultar un tipo de aviso no elimina su historial ni cambia el sondeo automático. No se añaden recordatorios nuevos ni avisos de documentos.</p></section>
-<section class="settings-card card" id="apariencia"><div class="settings-heading"><div><h2>Apariencia y preferencias</h2><p>Se guardan en este navegador, por cuenta.</p></div></div><div class="settings-options"><label>Tamaño del texto<select id="pref-text" class="input plain"><option value="normal">Normal</option><option value="large">Grande</option></select></label><label>Modo de color<select id="pref-theme" class="input plain"><option value="dark">Oscuro · negro y dorado</option><option value="light">Claro · marfil y dorado</option></select></label><div><span>Idioma y horario</span><p>Español · Perú (UTC−5)</p></div></div><p id="preferences-status" role="status" class="muted"></p></section>
-<section class="settings-card card" id="documentos"><div class="settings-heading"><div><h2>Mis documentos</h2><p>Adjuntos privados en R2 Object Storage.</p></div><span class="badge" id="storage-badge">Comprobando…</span></div><p>Adjunta archivos desde el clip de una tarea y pulsa Enviar. Las personas con acceso a esa tarea podrán descargarlos. Puedes ver imágenes y texto UTF-8 sin salir de la conversación; PDF, Office y ZIP se descargan para abrirlos en tu equipo. No se ejecutan documentos dentro del ERP.</p><p id="storage-status" class="muted" role="status"></p></section>
-<section class="settings-card card" id="ayuda"><div class="settings-heading"><div><h2>Ayuda y soporte</h2><p>Información de uso.</p></div></div><p>El nombre de cada tarea se registra junto con su fecha de creación. Al entregar una tarea queda En revisión hasta que el administrador la apruebe o devuelva.</p><p>Para problemas de acceso, contacta al administrador de tu organización. No compartas tu contraseña en una conversación.</p><a class="settings-link" href="/usuarios/tareas">Volver a mis tareas →</a></section>
-</div></div>
+<div class="settings-layout">
+  <nav class="settings-nav card" aria-label="Opciones de configuración">
+    <a href="#mi-cuenta">Mi cuenta<small>Información personal y cargo</small></a>
+    <a href="#seguridad">Seguridad y contraseña<small>Protege tu cuenta</small></a>
+    <a href="#avisos">Notificaciones<small>Alertas de tareas</small></a>
+    <a href="#apariencia">Apariencia y preferencias<small>Personaliza tu experiencia</small></a>
+    <a href="#documentos">Mis documentos<small>Archivos de tus tareas</small></a>
+    <a href="#ayuda">Ayuda y soporte<small>Información de uso</small></a>
+  </nav>
+  <div class="settings-sections">
+    <section class="settings-card card" id="mi-cuenta">
+      <div class="settings-heading">
+        <div><h2>Mi cuenta</h2><p>Revisa y actualiza tu información personal.</p></div>
+        <button class="btn sm outline" id="edit-profile" type="button">Editar</button>
+      </div>
+      <div id="profile-info" aria-live="polite"><p>Cargando información…</p></div>
+    </section>
+
+    <section class="settings-card card" id="seguridad">
+      <div class="settings-heading">
+        <div><h2>Seguridad y contraseña</h2><p>Mantén tu cuenta protegida.</p></div>
+        <button class="btn sm outline" id="change-password" type="button">Cambiar contraseña</button>
+      </div>
+      <p>Tu acceso utiliza tu correo personal y contraseña. Al cambiarla se cerrarán tus sesiones activas en todos tus dispositivos.</p>
+      <p class="muted">Por seguridad no se muestra tu contraseña actual. Si la olvidas, puedes restablecerla desde el inicio de sesión con un código enviado a tu correo personal.</p>
+    </section>
+
+    <section class="settings-card card" id="avisos">
+      <div class="settings-heading">
+        <div><h2>Notificaciones</h2><p>Elige qué avisos mostrar en esta cuenta y navegador.</p></div>
+      </div>
+      <label class="settings-toggle">
+        <span>Tareas asignadas<small>Avisos cuando te asignen nuevas tareas.</small></span>
+        <input id="pref-assignments" type="checkbox" role="switch">
+      </label>
+      <label class="settings-toggle">
+        <span>Cambios de estado y revisión<small>Avances, entregas, devoluciones y aprobaciones.</small></span>
+        <input id="pref-status" type="checkbox" role="switch">
+      </label>
+      <p class="muted">Ocultar un tipo de aviso solo lo silencia en este navegador y no elimina tu historial de notificaciones.</p>
+    </section>
+
+    <section class="settings-card card" id="apariencia">
+      <div class="settings-heading">
+        <div><h2>Apariencia y preferencias</h2><p>Se guardan en este navegador, por cuenta.</p></div>
+      </div>
+      <div class="settings-options">
+        <label>Tamaño del texto
+          <select id="pref-text" class="input plain">
+            <option value="normal">Normal</option>
+            <option value="large">Grande</option>
+          </select>
+        </label>
+        <label>Modo de color
+          <select id="pref-theme" class="input plain">
+            <option value="dark">Oscuro · negro y dorado</option>
+            <option value="light">Claro · marfil y dorado</option>
+          </select>
+        </label>
+        <div><span>Idioma y horario</span><p>Español · Perú (UTC−5)</p></div>
+      </div>
+      <p id="preferences-status" role="status" class="muted"></p>
+    </section>
+
+    <section class="settings-card card" id="documentos">
+      <div class="settings-heading">
+        <div><h2>Mis documentos</h2><p>Archivos adjuntos privados de tus tareas.</p></div>
+        <span class="badge" id="storage-badge">Comprobando…</span>
+      </div>
+      <p>Adjunta archivos desde el icono del clip dentro de una tarea y pulsa Enviar. Solo las personas con acceso a esa tarea podrán descargarlos. Puedes ver imágenes y archivos de texto directamente en la conversación; los PDF, documentos de Office y archivos ZIP se descargan para abrirlos en tu equipo.</p>
+      <p id="storage-status" class="muted" role="status"></p>
+    </section>
+
+    <section class="settings-card card" id="ayuda">
+      <div class="settings-heading">
+        <div><h2>Ayuda y soporte</h2><p>Información de uso.</p></div>
+      </div>
+      <p>Cada tarea registra su nombre junto con su fecha de creación. Al entregarla quedará <strong>En revisión</strong> hasta que el administrador la apruebe o la devuelva con observaciones.</p>
+      <p>Si tienes problemas de acceso, comunícate con el administrador de tu organización. No compartas tu contraseña en una conversación.</p>
+      <a class="settings-link" href="/usuarios/tareas">Volver a mis tareas →</a>
+    </section>
+  </div>
+</div>
 </main></div>
 <script type="module" src="/js/pages/configuracion.js"></script>
 </body></html>
-
